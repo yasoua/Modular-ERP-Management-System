@@ -1,0 +1,12 @@
+@media print {
+    /* Styles for printing */
+    body {
+        font-size: 12pt;
+        /* Add other print-specific styles here */
+    }
+
+    /* Hide elements that shouldn't be printed */
+    .no-print {
+        display: none;
+    }
+}
