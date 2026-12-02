@@ -7,63 +7,58 @@ use Illuminate\Http\Request;
 
 class ApprovalController extends Controller
 {
-    public function __construct(){
+    public function __construct()
+    {
         $this->middleware('auth');
     }
+
     /**
      * Display a listing of the resource.
      */
-    //protected $query;
-
-   /* public function __construct()
+    public function index()
     {
-        $this->middleware('auth');
-        $this->query = ChangStatus::query();
+        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2) {
+            $approvals = ChangStatus::paginate(20);
 
-    }*/
-    public function allApproval($id){
-        //$approvals = ChangStatus::all();
-        //dd(auth()->user()->school_id);
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2 || auth()->user()->school_id != 1 && $id == auth()->user()->school_id  ) {
+            return view('approvals.index', compact('approvals'));
+        }
 
+        return view('404');
+    }
+
+    /**
+     * Show all approvals for a specific school.
+     */
+    public function allApproval($id)
+    {
+        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2 || auth()->user()->school_id != 1 && $id == auth()->user()->school_id) {
             $approvals = ChangStatus::where('school_id', $id)->paginate(20);
 
             return view('approvals.index', compact('approvals'));
-        }else{
-            return view('404');
         }
+
+        return view('404');
     }
 
-    public function index()
-    {
-        //dd(auth()->user()->school_id);
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2   ) {
-
-            $approvals = ChangStatus::paginate(20);
-
-//dd(now()->addWeeks(2));
-            //$cadres = School::paginate(20);
-
-            return view('approvals.index', compact('approvals'));
-        }else{
-            return view('404');
-        }
-    }
-
+    /**
+     * Delete old approval records older than 2 weeks.
+     */
     public function approverdelete()
     {
-
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2 ) {
+        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2) {
             $twoWeeksAgo = now()->subWeeks(2);
 
             ChangStatus::where('created_at', '<', $twoWeeksAgo)->delete();
+
             session()->flash('flash_icon', 'success');
             session()->flash('flash_message', 'تم مسح الموافقات بنجاح');
+
             return response()->json(['status' => 'success']);
-        }else{
-            return view('404');
         }
+
+        return view('404');
     }
+
     /**
      * Show the form for creating a new resource.
      */

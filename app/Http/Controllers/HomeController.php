@@ -26,27 +26,26 @@ class HomeController extends Controller
      */
     public function index()
     {
-        $employee = Employee::all();
-        if(auth()){
-        if(auth()->user()->role_id == 1 || auth()->user()->role_id == 2 ){
-            return view('dashboard');
-        }else {
-            //$id = auth()->user()->id;
-            //$employee = Employee::all();
-            $school_id = auth()->user()->school_id;
-            $school = School::findOrfail($school_id);
-            $cadre_employees = $employee
-                ->where('school_id', $school_id);
-            $nisab_school_employees = $employee
-                ->where('nisab_school_complement_id', '!=' ,1);
-
-            //dd($nisab_school_employees);
-
-        return view('employee.index',['nisab_school_employees'=>$nisab_school_employees,"cadre_employees"=>$cadre_employees, 'school'=>$school] );
-        }
-
-        }else{
+        if (!auth()->check()) {
             return view('404');
         }
+
+        $employee = Employee::all();
+
+        if (in_array(auth()->user()->role_id, [1, 2])) {
+            return view('dashboard');
+        }
+
+        $schoolId = auth()->user()->school_id;
+        $school = School::findOrFail($schoolId);
+
+        $cadreEmployees = $employee->where('school_id', $schoolId);
+        $nisabSchoolEmployees = $employee->where('nisab_school_complement_id', '!=', 1);
+
+        return view('employee.index', [
+            'nisabSchoolEmployees' => $nisabSchoolEmployees,
+            'cadreEmployees' => $cadreEmployees,
+            'school' => $school,
+        ]);
     }
 }

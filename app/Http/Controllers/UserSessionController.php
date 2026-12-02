@@ -5,90 +5,87 @@ namespace App\Http\Controllers;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Http\Request;
-use function Laravel\Prompts\password;
 
 class UserSessionController extends Controller
 {
+    /**
+     * Create a new controller instance.
+     *
+     * @return void
+     */
     public function __construct()
     {
         $this->middleware('auth');
-
-
     }
 
-    function user_show(Request $request){
-        //$user = User::find($request->id);
-        //bcrypt($user->password);
-        //dd($user->password);
-        if (auth()->user()->status == 1) {
-            $user = User::find($request->id);
-            $school = School::where('id',$user->school_id)->get();
-            //dd($school);
-            //dd(['user'=>User::find($request->id),'schools'=>School::all()]);
-            return [$user,$school];
-        }else{
+    /**
+     * Show user details.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array|\Illuminate\View\View
+     */
+    public function user_show(Request $request)
+    {
+        if (auth()->user()->status != 1) {
             return view('404');
         }
+
+        $user = User::find($request->id);
+        $school = School::where('id', $user->school_id)->get();
+
+        return [$user, $school];
     }
 
-    function user_edit(Request $request){
+    /**
+     * Edit user details.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array|\Illuminate\View\View
+     */
+    public function user_edit(Request $request)
+    {
+        if (auth()->user()->status != 1) {
+            return view('404');
+        }
 
-        //dd($request);
-        if (auth()->user()->status == 1) {
-            //
-            $update = [
-                'name' => $request->name,
-                'email'=> $request->email,
-                //'password' => $request->password,
-                'role_id' => $request->role_id,
-                'school_id' => $request->school_id,
-                'status' => $request->status,
+        $update = [
+            'name' => $request->name,
+            'email' => $request->email,
+            'role_id' => $request->role_id,
+            'school_id' => $request->school_id,
+            'status' => $request->status,
+        ];
+
+        $edit = User::where('id', $request->id)->update($update);
+
+        if ($edit) {
+            return [
+                'status' => 'ok',
+                'success' => true,
+                'message' => 'Record updated successfully!',
             ];
-            //dd($update);
-            $edit = User::where('id', $request->id)->update($update);
-            if($edit){
-                $response = [
-                    'status'=>'ok',
-                    'success'=>true,
-                    'message'=>'Record updated succesfully!'
-                ];
-                return $response;
-            }else{
-                $response = [
-                    'status'=>'ok',
-                    'success'=>false,
-                    'message'=>'Record updated failed!'
-                ];
-                return $response;
-
-            }
-        }else{
-            return view('404');
         }
+
+        return [
+            'status' => 'ok',
+            'success' => false,
+            'message' => 'Record update failed!',
+        ];
     }
 
+    /**
+     * Show all users.
+     *
+     * @return \Illuminate\View\View
+     */
     public function ShowUsers()
     {
-        //if (auth()->user()->status == 1) {
-        //dd(auth()->user()->role_id == 1);
-            if (auth()->user()->role_id == 1) {
-                $users = User::all();
-//                foreach ($users as $user) {
-//                    if ($user->role->name == 'admin') {
-//                        $user->role->name = 'مسوؤل';
-//                    } else {
-//                        $user->role->name = 'مستخدم عادي';
-//                    }
-//                }
-
-
-                return view('Users.index', ['users' => $users/*, 'UserType' => $Usertype*/]);
-            } else {
-                return view('404');
-
-            }
-        /*}else{
+        if (auth()->user()->role_id != 1) {
             return view('404');
-        }*/
+        }
+
+        $users = User::all();
+
+        return view('Users.index', ['users' => $users]);
     }
 }

@@ -10,212 +10,91 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
-
-use Illuminate\Support\Facades\Route;
 
 class SchoolController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Create a new controller instance.
+     *
+     * @return void
      */
-    protected $query;
-
     public function __construct()
     {
         $this->middleware('auth');
-        $this->query = School::query();
-
-
-    }
-    public function cadreAlhamdaniya(){
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2) {
-            $count = 1;
-            $cadres = School::where('cadre_id', 1)->paginate(20);
-            if (request('name') != "") {
-                $this->query->where('name', 'LIKE', '%' . request('name') . '%')->paginate(1);
-
-            }
-            $query = $this->query->paginate(1);
-
-            if (request('name')) {
-                //dd($query);
-                return view('cadre.cadre_alhamdaniya', ['cadres' => $query], compact('count'));
-
-            } else {
-
-                //dd($eeee);
-                return view('cadre.cadre_alhamdaniya', ['cadres' => $cadres], compact('count'));
-            }
-        }else{
-            return view('404');
-        }
     }
 
-    public function cadreBartillah(){
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2) {
-
-        $count = 1;
-        $cadres = School::where('cadre_id',2)->paginate(20);
-        if(request('name') != "" ) {
-            $this->query->where('name', 'LIKE', '%' . request('name') . '%')->paginate(1);
-
-        }
-        $query=$this->query->paginate(1);
-
-        if (request('name')){
-            return view('cadre.cadre_bartillah',  ['cadres'=>$query],compact('count'));
-
-        }else {
-            return view('cadre.cadre_bartillah',  ['cadres'=>$cadres],compact('count'));
-
-        }
-
-        }else{
-            return view('404');
-        }
-    }
-
-    public function cadreQueer(){
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2) {
-
-            $count = 1;
-        $cadres = School::where('cadre_id',3)->paginate(20);
-        if(request('name') != "" ) {
-            $this->query->where('name', 'LIKE', '%' . request('name') . '%')->paginate(1);
-
-        }
-        $query=$this->query->paginate(1);
-
-        if (request('name')){
-            return view('cadre.cadre_bartillah',  ['cadres'=>$query],compact('count'));
-
-        }else {
-            return view('cadre.cadre_queer', ['cadres'=>$cadres],compact('count'));
-
-        }
-        }else{
-            return view('404');
-        }
-    }
-
-    public function cadrebackup()
-    {
-//        Log::info($this->Input['UserId'] );
-        //dd('ewfwef');
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2) {
-
-            $sourcePath = storage_path('app/exports/schools.csv');
-        $destinationPath = storage_path('app/exports/');
-        // Check if the destination directory exists; create it if not
-        if (!File::isDirectory($destinationPath)) {
-            File::makeDirectory($destinationPath, 0755, true, true);
-        }
-
-        //$table = School::all();
-
-            $table = DB::select("
-            SELECT *
-            FROM`schools`
-            ");
-
-        $filename = "schools.csv";
-        $handle = fopen($destinationPath . $filename, 'w+');
-        fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-
-        fputcsv($handle, array('اسم المدرسة','النوع','الكادر','عدد الطلبة','عدد الشُعب','المدرسة المدمجة','عدد الصفوف','الكادر التعليمي'));
-
-        foreach($table as $row) {
-            if($row->id > 1){
-                //dd($row);
-                $schooltype = School_Type::where('id',$row->school_type_id )->value('name');
-                $cadre = Cadre::where('id', $row->cadre_id)->value('name');
-                $employee = Employee::where('school_id',$row->id)->count();
-                //dd($table[1]->employee->count());
-                fputcsv($handle, array($row->name,$schooltype,$cadre,$row->students_number,$row->rows_category_number, $row->integrated_school, $row->row_student_number,$employee));
-            }
-        }
-        File::copy($sourcePath, $destinationPath . $filename);
-        fclose($handle);
-        $headers = array(
-            'Content-Type' => 'text/csv',
-        );
-        $filePath = storage_path('app/exports/schools.csv'); // Path to your CSV file
-//return redirect()->back();
-        //response()->json(['status' => 'success']);
-        return response()->download($destinationPath . $filename, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename=' . $filename,
-        ]);
-        }else{
-            return view('404');
-        }
-
-    }
-
-
-
+    /**
+     * Display a listing of the resource.
+     *
+     * @return \Illuminate\View\View
+     */
     public function index()
     {
-        //dd(auth()->user());
-//        dd(redirect(route('cadre.employee','id',auth()->user()->school_id)));
-        if(auth()->user()->role_id == 1 || auth()->user()->role_id == 2){
-        $school = School::all();
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
+        }
 
+        $schools = School::all();
         $cadres = School::paginate(20);
         $count = 1;
 
+        $alHamdaniya = $schools->where('cadre_id', 1)->count();
+        $bartillah = $schools->where('cadre_id', 2)->count();
+        $queer = $schools->where('cadre_id', 3)->count();
 
+        if (request('name')) {
+            $query = School::where('name', 'LIKE', '%' . request('name') . '%')->paginate(20);
 
-        $al_hamdaniya = $school->where('cadre_id',1)->count();
-        $bartillah = $school->where('cadre_id',2)->count();
-        $queer = $school->where('cadre_id',3)->count();
-        if(request('name') != "" ) {
-            $this->query->where('name', 'LIKE', '%' . request('name') . '%')->paginate(1);
-
+            return view('cadre.index', [
+                'count' => $count,
+                'cadres' => $query,
+                'alHamdaniya' => $alHamdaniya,
+                'bartillah' => $bartillah,
+                'queer' => $queer,
+            ]);
         }
-        $query=$this->query->paginate(1);
 
-        if (request('name')){
-            //dd($query);
-            return view ( 'cadre.index', ['count'=>$count,'cadres' => $query, 'al_hamdaniya' => $al_hamdaniya, 'bartillah' => $bartillah, 'queer' => $queer] );
-
-        }else {
-
-            //dd($eeee);
-            return view('cadre.index', compact('cadres'), ['count'=>$count,'al_hamdaniya' => $al_hamdaniya, 'bartillah' => $bartillah, 'queer' => $queer]);
-        }
-        } else {
-            return view('404');
-        }
+        return view('cadre.index', compact('cadres'), [
+            'count' => $count,
+            'alHamdaniya' => $alHamdaniya,
+            'bartillah' => $bartillah,
+            'queer' => $queer,
+        ]);
     }
-
 
     /**
      * Show the form for creating a new resource.
+     *
+     * @return \Illuminate\View\View
      */
     public function create()
     {
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2  ) {
-
-            $schoolTypes = School_Type::all();
-            $cadres = Cadre::all();
-
-            return view('cadre.cadre_create', ['schoolTypes' => $schoolTypes, 'cadres' => $cadres]);
-        }else{
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
             return view('404');
         }
+
+        $schoolTypes = School_Type::all();
+        $cadres = Cadre::all();
+
+        return view('cadre.cadre_create', [
+            'schoolTypes' => $schoolTypes,
+            'cadres' => $cadres,
+        ]);
     }
 
     /**
      * Store a newly created resource in storage.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2  ) {
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
+        }
 
-            //dd($request);
-        $attributes = $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'school_type_id' => 'required|in:1,2,3',
             'cadre_id' => 'required|in:1,2,3',
@@ -223,74 +102,72 @@ class SchoolController extends Controller
             'rows_category_number' => 'required|numeric',
             'integrated_school' => 'required|string|max:255',
             'row_student_number' => 'required|numeric',
-
         ]);
-        $cadre = new School();
-        $cadre->name = $request->name;
-        $cadre->school_type_id = $request->school_type_id;
-        $cadre->cadre_id = $request->cadre_id;
-        $cadre->students_number = $request->students_number;
-        $cadre->rows_category_number = $request->rows_category_number;
-        $cadre->integrated_school = $request->integrated_school;
-        $cadre->row_student_number = $request->row_student_number;
 
-        $cadre->save();
+        $school = School::create($validated);
+
         session()->flash('flash_icon', 'success');
         session()->flash('flash_message', 'تم اضافة المدرسة بنجاح');
-        //return response()->json(['status' => 'success']);
 
         return redirect(route('cadre.create'));
-        }else{
-            return view('404');
-        }
-
-
     }
 
     /**
      * Display the specified resource.
+     *
+     * @param  int  $id
+     * @return \Illuminate\View\View
      */
     public function show($id)
     {
-        //if (auth()->user()->status == 1) {
-        //$id = decrypt($id);
-            //dd(date('Yd-m-Y-H-i-s'));
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2  ) {
-
-            $cadre = Cadre::findOrFail($id);
-
-
-            return view('cadre.cadre_show', ['cadre' => $cadre]);
-        }else{
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
             return view('404');
         }
+
+        $cadre = Cadre::findOrFail($id);
+
+        return view('cadre.cadre_show', ['cadre' => $cadre]);
     }
+
     /**
      * Show the form for editing the specified resource.
+     *
+     * @param  int  $id
+     * @return \Illuminate\View\View
      */
     public function edit($id)
     {
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2 || auth()->user()->school_id != 1 && $id == auth()->user()->school_id  ){
+        if (!in_array(auth()->user()->role_id, [1, 2]) &&
+            (auth()->user()->school_id == 1 || auth()->user()->school_id != $id)) {
+            return view('404');
+        }
+
         $cadre = School::findOrFail($id);
-        //dd($cadre);
         $schoolTypes = School_Type::all();
         $cadres = Cadre::all();
 
-
-        return view('cadre.cadre_edit', ['cadre' => $cadre,'cadres' => $cadres, 'schoolTypes'=>$schoolTypes]);
-        }else{
-            return  view('404');
-        }
+        return view('cadre.cadre_edit', [
+            'cadre' => $cadre,
+            'cadres' => $cadres,
+            'schoolTypes' => $schoolTypes,
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function update(Request $request, $id)
     {
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2 || auth()->user()->school_id != 1 && $id == auth()->user()->school_id  ){
+        if (!in_array(auth()->user()->role_id, [1, 2]) &&
+            (auth()->user()->school_id == 1 || auth()->user()->school_id != $id)) {
+            return view('404');
+        }
 
-            $attributes = $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'school_type_id' => 'required|in:1,2,3',
             'cadre_id' => 'required|in:1,2,3',
@@ -298,40 +175,169 @@ class SchoolController extends Controller
             'rows_category_number' => 'required|numeric',
             'integrated_school' => 'required|string|max:255',
             'row_student_number' => 'required|numeric',
-
         ]);
-        $cadre = School::findOrFail($id);
-        $cadre->name = $request->name;
-        $cadre->school_type_id = $request->school_type_id;
-        $cadre->cadre_id = $request->cadre_id;
-        $cadre->students_number = $request->students_number;
-        $cadre->rows_category_number = $request->rows_category_number;
-        $cadre->integrated_school = $request->integrated_school;
-        $cadre->row_student_number = $request->row_student_number;
 
-        $cadre->update();
+        $school = School::findOrFail($id);
+        $school->update($validated);
+
         return redirect(route('cadre.index'));
-        }else{
-            return  view('404');
-        }
     }
 
     /**
      * Remove the specified resource from storage.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\JsonResponse
      */
     public function destroy($id)
     {
-        //$cadre = School::findOrFail($id);
-        if (auth()->user()->role_id == 1 || auth()->user()->role_id == 2  ){
-
-        School::destroy($id);
-        session()->flash('flash_icon', 'success');
-        session()->flash('flash_message', 'تم مسح المدرسة بنجاح');
-        return response()->json(['status' => 'success']);
-        }else{
-            return  view('404');
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
         }
 
+        School::destroy($id);
 
+        session()->flash('flash_icon', 'success');
+        session()->flash('flash_message', 'تم مسح المدرسة بنجاح');
+
+        return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * Get schools for Al-Hamdaniya cadre.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function cadreAlhamdaniya()
+    {
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
+        }
+
+        $count = 1;
+        $cadres = School::where('cadre_id', 1)->paginate(20);
+
+        if (request('name')) {
+            $query = School::where('name', 'LIKE', '%' . request('name') . '%')->paginate(20);
+
+            return view('cadre.cadre_alhamdaniya', [
+                'cadres' => $query,
+                'count' => $count,
+            ]);
+        }
+
+        return view('cadre.cadre_alhamdaniya', [
+            'cadres' => $cadres,
+            'count' => $count,
+        ]);
+    }
+
+    /**
+     * Get schools for Bartillah cadre.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function cadreBartillah()
+    {
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
+        }
+
+        $count = 1;
+        $cadres = School::where('cadre_id', 2)->paginate(20);
+
+        if (request('name')) {
+            $query = School::where('name', 'LIKE', '%' . request('name') . '%')->paginate(20);
+
+            return view('cadre.cadre_bartillah', [
+                'cadres' => $query,
+                'count' => $count,
+            ]);
+        }
+
+        return view('cadre.cadre_bartillah', [
+            'cadres' => $cadres,
+            'count' => $count,
+        ]);
+    }
+
+    /**
+     * Get schools for Queer cadre.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function cadreQueer()
+    {
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
+        }
+
+        $count = 1;
+        $cadres = School::where('cadre_id', 3)->paginate(20);
+
+        if (request('name')) {
+            $query = School::where('name', 'LIKE', '%' . request('name') . '%')->paginate(20);
+
+            return view('cadre.cadre_queer', [
+                'cadres' => $query,
+                'count' => $count,
+            ]);
+        }
+
+        return view('cadre.cadre_queer', [
+            'cadres' => $cadres,
+            'count' => $count,
+        ]);
+    }
+
+    /**
+     * Export schools to CSV and download.
+     *
+     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     */
+    public function cadrebackup()
+    {
+        if (!in_array(auth()->user()->role_id, [1, 2])) {
+            return view('404');
+        }
+
+        $sourcePath = storage_path('app/exports/schools.csv');
+        $destinationPath = storage_path('app/exports/');
+
+        if (!File::isDirectory($destinationPath)) {
+            File::makeDirectory($destinationPath, 0755, true, true);
+        }
+
+        $table = DB::select('SELECT * FROM schools');
+
+        $filename = 'schools.csv';
+        $handle = fopen($destinationPath . $filename, 'w+');
+        fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+        fputcsv($handle, [
+            'اسم المدرسة', 'النوع', 'الكادر', 'عدد الطلبة', 'عدد الشُعب',
+            'المدرسة المدمجة', 'عدد الصفوف', 'الكادر التعليمي',
+        ]);
+
+        foreach ($table as $row) {
+            if ($row->id > 1) {
+                $schoolType = School_Type::where('id', $row->school_type_id)->value('name');
+                $cadre = Cadre::where('id', $row->cadre_id)->value('name');
+                $employeeCount = Employee::where('school_id', $row->id)->count();
+
+                fputcsv($handle, [
+                    $row->name, $schoolType, $cadre, $row->students_number,
+                    $row->rows_category_number, $row->integrated_school,
+                    $row->row_student_number, $employeeCount,
+                ]);
+            }
+        }
+
+        fclose($handle);
+
+        return response()->download($destinationPath . $filename, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename=' . $filename,
+        ]);
     }
 }
